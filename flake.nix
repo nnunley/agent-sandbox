@@ -3,15 +3,18 @@
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-25.11";
+    # only for toolchains 25.11 lacks (let-go needs Go 1.27)
+    nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
     microvm = {
       url = "github:microvm-nix/microvm.nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
   };
 
-  outputs = { self, nixpkgs, microvm }: let
+  outputs = { self, nixpkgs, nixpkgs-unstable, microvm }: let
     system = "x86_64-linux";
     pkgs = nixpkgs.legacyPackages.${system};
+    unstable = nixpkgs-unstable.legacyPackages.${system};
     linuxPkgs = pkgs; # NixOS container workers read from a shared nix store on Linux
   in {
     # Project Nix packages (built on a Nix host — the macOS dev box has no Nix; see the
@@ -21,6 +24,10 @@
     # ollama-local implementer, replacing the claude-code + claude-code-router chain. Derivation
     # lives in fleet-worker/ (delivered to workers + cache publisher); referenced from there.
     packages.${system}.serf = pkgs.callPackage ./fleet-worker/serf.nix { };
+    # let-go = lg at the commit let-go-wasmgc's checks pin (lg-e9789b7d53); Go 1.27 from unstable.
+    packages.${system}.let-go = unstable.callPackage ./pkgs/let-go {
+      buildGoModule = unstable.buildGoModule.override { go = unstable.go_1_27; };
+    };
 
     nixosConfigurations.agent-host = nixpkgs.lib.nixosSystem {
       inherit system;
