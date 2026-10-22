@@ -43,20 +43,33 @@
       ];
     };
 
-    # devShell for dispatcher development and worker toolchain.
-    # This closure is built once and populated into the shared nix store volume,
-    # allowing NixOS workers to access tools without repeating builds.
-    devShells.${system}.default = linuxPkgs.mkShell {
-      name = "dispatcher-dev";
-      description = "Dispatcher development shell with git, go, gnumake";
-      buildInputs = with linuxPkgs; [
-        git
-        go
-        gnumake
-        pkg-config
-        bash
-        perl # dev tooling (patch authoring, text munging) — e.g. cxdb packaging edits
-      ];
+    devShells.${system} = {
+      # A worker running let-go-wasmgc's checks: the pinned lg, the let-go tree its driver reads
+      # (LETGO), and what the check scripts call. Its checks/env.sh takes LG and LETGO as given.
+      let-go-wasmgc = let lg = self.packages.${system}.let-go; in pkgs.mkShell {
+        name = "let-go-wasmgc-worker";
+        packages = with pkgs; [ lg bash coreutils gnugrep gnused gawk findutils diffutils git python3 binaryen ];
+        shellHook = ''
+          export LG=${lg}/bin/lg-${builtins.substring 0 10 lg.src.rev}
+          export LETGO=${lg.src}
+        '';
+      };
+
+      # devShell for dispatcher development and worker toolchain.
+      # This closure is built once and populated into the shared nix store volume,
+      # allowing NixOS workers to access tools without repeating builds.
+      default = linuxPkgs.mkShell {
+        name = "dispatcher-dev";
+        description = "Dispatcher development shell with git, go, gnumake";
+        buildInputs = with linuxPkgs; [
+          git
+          go
+          gnumake
+          pkg-config
+          bash
+          perl # dev tooling (patch authoring, text munging) — e.g. cxdb packaging edits
+        ];
+      };
     };
   };
 }
