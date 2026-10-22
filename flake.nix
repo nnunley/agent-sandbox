@@ -18,15 +18,19 @@
     linuxPkgs = pkgs; # NixOS container workers read from a shared nix store on Linux
   in {
     # Project Nix packages (built on a Nix host — the macOS dev box has no Nix; see the
-    # `nix-packaging` skill). cxdb = the StrongDM cxdb context store, S3-sync feature-gated off.
-    packages.${system}.cxdb = pkgs.callPackage ./pkgs/cxdb { };
-    # serf = prime-radiant's headless multi-provider coding agent (native Ollama). The fleet's
-    # ollama-local implementer, replacing the claude-code + claude-code-router chain. Derivation
-    # lives in fleet-worker/ (delivered to workers + cache publisher); referenced from there.
-    packages.${system}.serf = pkgs.callPackage ./fleet-worker/serf.nix { };
-    # let-go = lg at the commit let-go-wasmgc's checks pin (lg-e9789b7d53); Go 1.27 from unstable.
-    packages.${system}.let-go = unstable.callPackage ./pkgs/let-go {
-      buildGoModule = unstable.buildGoModule.override { go = unstable.go_1_27; };
+    # `nix-packaging` skill). One attribute set: `packages.${system}.x = …` twice is an
+    # eval error ("dynamic attribute already defined").
+    packages.${system} = {
+      # cxdb = the StrongDM cxdb context store, S3-sync feature-gated off.
+      cxdb = pkgs.callPackage ./pkgs/cxdb { };
+      # serf = prime-radiant's headless multi-provider coding agent (native Ollama). The fleet's
+      # ollama-local implementer, replacing the claude-code + claude-code-router chain. Derivation
+      # lives in fleet-worker/ (delivered to workers + cache publisher); referenced from there.
+      serf = pkgs.callPackage ./fleet-worker/serf.nix { };
+      # let-go = lg at the commit let-go-wasmgc's checks pin (lg-e9789b7d53); Go 1.27 from unstable.
+      let-go = unstable.callPackage ./pkgs/let-go {
+        buildGoModule = unstable.buildGoModule.override { go = unstable.go_1_27; };
+      };
     };
 
     nixosConfigurations.agent-host = nixpkgs.lib.nixosSystem {
