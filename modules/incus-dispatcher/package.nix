@@ -17,7 +17,7 @@ buildGoModule rec {
 
   meta = {
     description = "Ephemeral Incus container launcher for running isolated tasks";
-    license = lib.licenses.mit;
+    license = with lib.licenses; [ mit asl20 ];
     mainProgram = "incus-dispatcher";
   };
 }

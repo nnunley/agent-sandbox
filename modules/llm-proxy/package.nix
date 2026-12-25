@@ -13,7 +13,7 @@ buildGoModule {
 
   meta = {
     description = "Path-prefix reverse proxy with API key injection and JSONL logging";
-    license = lib.licenses.mit;
+    license = with lib.licenses; [ mit asl20 ];
     mainProgram = "llm-proxy";
   };
 }
